@@ -23,6 +23,10 @@ STOP_WORDS = {
 }
 
 
+# ==========================================
+# DATABASE CONNECTION
+# ==========================================
+
 def get_connection():
     connection = sqlite3.connect(DATABASE_PATH)
     connection.row_factory = sqlite3.Row
@@ -122,7 +126,8 @@ def search_knowledge(query, limit=10):
         return []
 
     conditions = []
-    parameters = []
+    where_parameters = []
+    relevance_parameters = []
 
     for word in keywords:
 
@@ -132,29 +137,34 @@ def search_knowledge(query, limit=10):
 
         search_term = f"%{word}%"
 
-        parameters.extend([
+        where_parameters.extend([
             search_term,
             search_term
         ])
 
+        relevance_parameters.append(search_term)
+
+    relevance_sql = " + ".join(
+        [
+            "CASE WHEN title LIKE ? THEN 3 ELSE 0 END"
+            for _ in keywords
+        ]
+    )
+
     sql = f"""
         SELECT *,
-        (
-            {" + ".join([
-                "CASE WHEN title LIKE ? THEN 3 ELSE 0 END"
-                for _ in keywords
-            ])}
-        ) AS relevance
+        ({relevance_sql}) AS relevance
         FROM knowledge
         WHERE {" OR ".join(conditions)}
         ORDER BY relevance DESC, created_at DESC
         LIMIT ?
     """
 
-    for word in keywords:
-        parameters.append(f"%{word}%")
-
-    parameters.append(limit)
+    parameters = (
+        relevance_parameters
+        + where_parameters
+        + [limit]
+    )
 
     with get_connection() as connection:
 
