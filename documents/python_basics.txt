@@ -1,0 +1,9 @@
+Python Programming
+
+Python is a programming language used for software development,
+automation, data science, and artificial intelligence.
+
+Python supports variables, functions, classes, loops, and modules.
+
+Python is commonly used to build websites, applications,
+automation tools, and machine learning systems.
